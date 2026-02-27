@@ -40,6 +40,13 @@ def _decrypt_chunk(
                     choice.delta.content = aes_gcm_decrypt_base64_string(
                         key, nonce, choice.delta.content
                     )
+                if (
+                    choice.delta is not None
+                    and choice.delta.reasoning_content is not None
+                ):
+                    choice.delta.reasoning_content = aes_gcm_decrypt_base64_string(
+                        key, nonce, choice.delta.reasoning_content
+                    )
                 chunk.choices[index] = choice
         yield chunk
 
@@ -58,6 +65,13 @@ async def _async_decrypt_chunk(
                     choice.delta.content = aes_gcm_decrypt_base64_string(
                         key, nonce, choice.delta.content
                     )
+                if (
+                    choice.delta is not None
+                    and choice.delta.reasoning_content is not None
+                ):
+                    choice.delta.reasoning_content = aes_gcm_decrypt_base64_string(
+                        key, nonce, choice.delta.reasoning_content
+                    )
                 chunk.choices[index] = choice
         yield chunk
 
@@ -73,17 +87,18 @@ def _decrypt(
                     and choice.finish_reason != "content_filter"
                     and choice.message.content is not None
                 ):
-                    try:
-                        content = aes_gcm_decrypt_base64_string(
-                            key, nonce, choice.message.content
-                        )
-                    except Exception:
-                        content = ""
-                    if content == "" or not decrypt_validate(choice.message.content):
-                        content = aes_gcm_decrypt_base64_list(
-                            key, nonce, choice.message.content
-                        )
+                    content = aes_gcm_decrypt_base64_string(
+                        key, nonce, choice.message.content
+                    )
                     choice.message.content = content
+                if (
+                    choice.message is not None
+                    and choice.message.reasoning_content is not None
+                ):
+                    reasoning_content = aes_gcm_decrypt_base64_string(
+                        key, nonce, choice.message.reasoning_content
+                    )
+                    choice.message.reasoning_content = reasoning_content
                 resp.choices[index] = choice
         return resp
     else:
@@ -103,16 +118,9 @@ async def _async_decrypt(
                     and choice.finish_reason != "content_filter"
                     and choice.message.content is not None
                 ):
-                    try:
-                        content = aes_gcm_decrypt_base64_string(
-                            key, nonce, choice.message.content
-                        )
-                    except Exception:
-                        content = ""
-                    if content == "" or not decrypt_validate(choice.message.content):
-                        content = aes_gcm_decrypt_base64_list(
-                            key, nonce, choice.message.content
-                        )
+                    content = aes_gcm_decrypt_base64_string(
+                        key, nonce, choice.message.content
+                    )
                     choice.message.content = content
                 resp.choices[index] = choice
         return resp
@@ -167,6 +175,7 @@ def _content_encryption(args, kwargs):
             info["Version"] = "AICCv0.1"
             info["KeyID"] = key_id
             info["RingID"] = ring_id
+        info["Version"] = "v0.1"
         extra_headers["X-Encrypt-Info"] = json.dumps(info)
         kwargs["extra_headers"] = {**extra_headers}
         kwargs["messages"] = messages
